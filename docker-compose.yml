@@ -1,0 +1,22 @@
+# 仅提供策略库用的 PostgreSQL。贷款级样本不进这个库，仍使用 hscredit 数据集。
+services:
+  postgres:
+    image: postgres:16
+    container_name: credit-strategy-agent-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-csa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-csa}
+      POSTGRES_DB: ${POSTGRES_DB:-credit_strategy_agent}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-csa} -d ${POSTGRES_DB:-credit_strategy_agent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

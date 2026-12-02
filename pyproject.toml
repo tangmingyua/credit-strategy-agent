@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "credit-strategy-agent"
+version = "0.1.0"
+description = "策略分析师的副驾：信贷策略的智能归因、沙盘回测与生命周期管理"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sqlalchemy>=2.0",
+  "alembic",
+  "psycopg[binary]",
+  "pydantic>=2",
+  "pydantic-settings",
+  "httpx",
+  "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+]
+# hscredit 回测在第 2 步接入；当前骨架不依赖它，需要时再安装该 extra
+hscredit = [
+  "hscredit",
+]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend"]

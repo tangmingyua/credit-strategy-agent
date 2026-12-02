@@ -1,23 +1,32 @@
 """应用入口。
 
-第 2 步提供回测工具的 HTTP 接口；保存策略、harness 循环仍未实现。
-过程更新计划用 SSE，本步不实现 Agent 循环。
+第 3 步提供自建办理循环（/harness/*）与回测工具 HTTP 接口。
+过程更新用 SSE。保存版本、切换基准须分析师确认，不会由模型自行写入。
 """
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
+from credit_strategy_agent.api.harness_routes import router as harness_router
 from credit_strategy_agent.api.tool_routes import router as tool_router
 from credit_strategy_agent.db.session import check_database
+from credit_strategy_agent.harness.errors import HarnessError
 from credit_strategy_agent.tools.errors import ToolError
 
 app = FastAPI(title="信贷策略 Agent", version="0.1.0")
 app.include_router(tool_router)
+app.include_router(harness_router)
 
 
 @app.exception_handler(ToolError)
 async def handle_tool_error(_request: Request, exc: ToolError) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content=exc.to_dict())
+
+
+@app.exception_handler(HarnessError)
+async def handle_harness_error(_request: Request, exc: HarnessError) -> JSONResponse:
+    code = status.HTTP_404_NOT_FOUND if exc.code == "SESSION_NOT_FOUND" else status.HTTP_400_BAD_REQUEST
+    return JSONResponse(status_code=code, content=exc.to_dict())
 
 
 @app.get("/health")

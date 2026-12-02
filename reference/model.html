@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>模型一览 · 信贷策略 Agent</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: #29292c;
+      --link: #d4d4d8;
+      font-family: system-ui, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    h1, h2, p, dl, dd { margin: 0; }
+    a { color: var(--link); text-underline-offset: 0.22em; }
+    a:hover { color: var(--text); }
+    a:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
+    code { font-size: 0.94em; }
+    .page-width { width: min(calc(100% - 64px), 1040px); margin-inline: auto; }
+
+    .topbar { border-bottom: 1px solid var(--border); }
+    .topbar-inner {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--bg);
+    }
+    .back-link {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .back-link:hover { border-color: var(--muted); background: var(--surface); }
+
+    .intro { padding: 42px 0 22px; }
+    h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 650; line-height: 1.15; }
+    .intro p { margin-top: 14px; max-width: 44em; color: var(--muted); }
+
+    .category-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .category-nav a { padding-block: 2px; font-size: 13px; }
+
+    .family {
+      display: grid;
+      grid-template-columns: minmax(155px, 0.8fr) minmax(0, 3fr);
+      gap: 24px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 16px;
+    }
+    .family h2 { padding-top: 8px; font-size: 18px; font-weight: 620; }
+    .family-note { margin-top: 4px; color: var(--muted); font-size: 13px; }
+    .model {
+      display: grid;
+      grid-template-columns: 164px minmax(0, 1fr);
+      gap: 5px 16px;
+      padding: 9px 0;
+    }
+    .model + .model { border-top: 1px solid var(--border); }
+    .model dt { font-weight: 600; overflow-wrap: anywhere; }
+    .model dd { color: var(--muted); }
+
+    .scorecard-note {
+      margin-top: 20px;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .scorecard-note strong { color: var(--text); }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      padding: 22px 0 32px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 720px) {
+      .page-width { width: calc(100% - 40px); }
+      .intro { padding-top: 28px; }
+      .family { grid-template-columns: 1fr; gap: 8px; padding-block: 16px; }
+      .family h2 { padding-top: 0; }
+    }
+
+    @media (max-width: 440px) {
+      .topbar-inner { gap: 8px; }
+      .brand { gap: 8px; font-size: 13px; }
+      .back-link { padding-inline: 9px; font-size: 12px; }
+      .model { grid-template-columns: 1fr; gap: 1px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="page-width topbar-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">策</span>信贷策略 Agent</span>
+      <a class="back-link" href="index.html">返回策略沙盘</a>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <div class="intro">
+      <h1>模型一览</h1>
+      <p>查看 hscredit 0.1.6 提供的建模接口。策略沙盘一期计划用 hscredit 做离线回测，原型将已有评分 <code>model_score</code> 作为规则输入。</p>
+    </div>
+
+    <nav class="category-nav" aria-label="模型类别">
+      <a href="#classical">经典模型</a>
+      <a href="#ensembles">树集成模型</a>
+      <a href="#tabular">可选表格模型</a>
+    </nav>
+
+    <section class="family" id="classical" aria-labelledby="classical-title">
+      <h2 id="classical-title">经典模型</h2>
+      <dl>
+        <div class="model">
+          <dt>逻辑回归（LR）</dt>
+          <dd>汇总各特征的加权结果，估计一笔申请成为坏样本的概率。</dd>
+        </div>
+        <div class="model">
+          <dt>支持向量机（SVM）</dt>
+          <dd>在特征空间里寻找区分好、坏样本的边界。</dd>
+        </div>
+        <div class="model">
+          <dt>决策树</dt>
+          <dd>按照一系列条件逐步划分样本，能查看每条预测的判断路径。</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="family" id="ensembles" aria-labelledby="ensembles-title">
+      <h2 id="ensembles-title">树集成模型</h2>
+      <dl>
+        <div class="model">
+          <dt>随机森林</dt>
+          <dd>综合多棵决策树的预测，减少单棵树的波动。</dd>
+        </div>
+        <div class="model">
+          <dt>ExtraTrees</dt>
+          <dd>通过随机选择分裂阈值增加各棵树的差异，再汇总预测。</dd>
+        </div>
+        <div class="model">
+          <dt>GradientBoosting</dt>
+          <dd>逐棵加入决策树，让后面的树修正已有预测的误差。</dd>
+        </div>
+        <div class="model">
+          <dt>XGBoost</dt>
+          <dd>在梯度提升中加入正则化，控制模型复杂度。</dd>
+        </div>
+        <div class="model">
+          <dt>LightGBM</dt>
+          <dd>用直方图归并特征取值，加快梯度提升树的训练。</dd>
+        </div>
+        <div class="model">
+          <dt>CatBoost</dt>
+          <dd>支持直接处理渠道、产品类型等类别字段。</dd>
+        </div>
+        <div class="model">
+          <dt>NGBoost</dt>
+          <dd>用自然梯度逐步拟合预测分布，可输出分类概率。</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="family" id="tabular" aria-labelledby="tabular-title">
+      <div>
+        <h2 id="tabular-title">可选表格模型</h2>
+        <p class="family-note">需要安装可选依赖</p>
+      </div>
+      <dl>
+        <div class="model">
+          <dt>ResNet</dt>
+          <dd>在表格神经网络中使用残差连接，帮助训练更深的网络。</dd>
+        </div>
+        <div class="model">
+          <dt>FTTransformer</dt>
+          <dd>将各字段转为向量，用注意力机制学习字段间的关系。</dd>
+        </div>
+        <div class="model">
+          <dt>TabM</dt>
+          <dd>综合多个共享部分参数的预测结果，用于表格数据分类。</dd>
+        </div>
+        <div class="model">
+          <dt>TabPFN</dt>
+          <dd>结合预训练模型和已标注的表格样本，对新样本做预测。</dd>
+        </div>
+        <div class="model">
+          <dt>TabNet</dt>
+          <dd>在多个决策步骤中突出相关特征，再综合得出预测。</dd>
+        </div>
+      </dl>
+    </section>
+
+    <p class="scorecard-note"><strong>评分卡</strong>可以把逻辑回归的结果转换为业务可读的信用分。回测时，可以用已有信用分比较不同的策略阈值。</p>
+
+    <footer>
+      <a href="https://github.com/hengshu-credit/hscredit/blob/v0.1.6/hscredit/core/models/__init__.py">hscredit 0.1.6 模型源码</a>
+      <a href="https://hscredit.hengshucredit.com/flow-operators/classification.html">hscredit 建模文档</a>
+    </footer>
+  </main>
+</body>
+</html>

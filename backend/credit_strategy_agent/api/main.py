@@ -1,14 +1,23 @@
 """应用入口。
 
-业务路由（保存策略、回测、harness）在后续步骤添加。
+第 2 步提供回测工具的 HTTP 接口；保存策略、harness 循环仍未实现。
 过程更新计划用 SSE，本步不实现 Agent 循环。
 """
 
-from fastapi import FastAPI, Response, status
+from fastapi import FastAPI, Request, Response, status
+from fastapi.responses import JSONResponse
 
+from credit_strategy_agent.api.tool_routes import router as tool_router
 from credit_strategy_agent.db.session import check_database
+from credit_strategy_agent.tools.errors import ToolError
 
 app = FastAPI(title="信贷策略 Agent", version="0.1.0")
+app.include_router(tool_router)
+
+
+@app.exception_handler(ToolError)
+async def handle_tool_error(_request: Request, exc: ToolError) -> JSONResponse:
+    return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content=exc.to_dict())
 
 
 @app.get("/health")

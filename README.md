@@ -49,3 +49,24 @@ AI 只作为旁路或离线工具，不进入实时放款链路。
 ## 当前实现范围
 
 以上四块是产品目的。第一版先做优先级三中的策略沙盘，以及优先级一中与之配套的回测复盘；回测工具使用 [hscredit](https://hscredit.hengshucredit.com/)，历史样本使用其提供的数据集，不连接银行生产数仓。运行时自行用 Python 实现，直接调用 hscredit，不嵌入现成的 coding agent。第一版为单 Agent。监控归因、自然语言查数、非结构化特征、拒因解释和三方效能巡检按上述优先级随后实现。
+
+## 本地开发
+
+后端与策略库的安装、迁移见 `backend/README.md`。第 4 步的分析师工作台在 `frontend/`（Vue 3 + Vite），本地开发时与 API 一起启动：
+
+```bash
+# 终端 1：仓库根目录
+.\.venv\Scripts\activate
+docker compose up -d
+alembic upgrade head
+uvicorn credit_strategy_agent.api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+```bash
+# 终端 2
+cd frontend
+npm install
+npm run dev
+```
+
+浏览器打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。前端请求经 Vite 代理到 `127.0.0.1:8000`，不要在前端配置数据库或模型密钥。更完整的说明见 `frontend/README.md`。

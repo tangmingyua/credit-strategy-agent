@@ -1,6 +1,6 @@
 """应用入口。
 
-第 3 步提供自建办理循环（/harness/*）与回测工具 HTTP 接口。
+提供自建办理循环（/harness/*）、回测工具（/tools/*）与策略库只读查询（/strategies/*）。
 过程更新用 SSE。保存版本、切换基准须分析师确认，不会由模型自行写入。
 """
 
@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from credit_strategy_agent.api.harness_routes import router as harness_router
+from credit_strategy_agent.api.strategy_routes import router as strategy_router
 from credit_strategy_agent.api.tool_routes import router as tool_router
 from credit_strategy_agent.db.session import check_database
 from credit_strategy_agent.harness.errors import HarnessError
@@ -16,6 +17,7 @@ from credit_strategy_agent.tools.errors import ToolError
 app = FastAPI(title="信贷策略 Agent", version="0.1.0")
 app.include_router(tool_router)
 app.include_router(harness_router)
+app.include_router(strategy_router)
 
 
 @app.exception_handler(ToolError)

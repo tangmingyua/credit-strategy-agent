@@ -28,3 +28,4 @@ frontend/dist/
 *.log
 .DS_Store
 Thumbs.db
+!frontend/.env.example

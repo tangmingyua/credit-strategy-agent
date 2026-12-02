@@ -53,6 +53,9 @@ def _touch(session: SessionState) -> None:
 
 
 def _emit(session: SessionState, event: dict[str, Any], on_event: EventCallback | None) -> dict[str, Any]:
+    # 前端以 POST SSE 消费过程事件；浏览器 EventSource 不能发 POST，因此会话 id 必须写进事件载荷。
+    if "session_id" not in event:
+        event["session_id"] = session.id
     session.events.append(event)
     _touch(session)
     if on_event is not None:

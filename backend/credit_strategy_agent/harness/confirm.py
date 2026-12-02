@@ -113,6 +113,7 @@ def confirm_save(
         make_event(
             VERSION_SAVED,
             f"分析师已确认，已追加策略版本 v{payload['version_no']}。",
+            session_id=session_id,
             strategy_id=payload["strategy"]["id"],
             version_id=payload["version_id"],
             version_no=payload["version_no"],
@@ -147,6 +148,7 @@ def confirm_baseline(
         make_event(
             BASELINE_SWITCHED,
             "分析师已确认，已切换该策略的基准版本。",
+            session_id=session_id,
             strategy_id=payload["strategy_id"],
             baseline_version_id=payload["baseline_version_id"],
         )

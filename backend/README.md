@@ -46,3 +46,10 @@ uvicorn credit_strategy_agent.api.main:app --reload --host 127.0.0.1 --port 8000
 - `POST /harness/sessions/{id}/confirm-baseline` 确认后切换基准
 
 通过率与坏账率为 0–1 的比例。默认坏账标签为 `MOB6 > 30`。「收紧 5%」这类未标明是百分点还是相对变化的目标会停下来等待澄清。保存与切换基准必须经分析师确认，模型不能自行落库。
+
+策略库只读查询（供工作台左侧列表，不调用模型、不写入）：
+
+- `GET /strategies`
+- `GET /strategies/{id}`
+
+分析师工作台（Vue 3 + Vite）在仓库 `frontend/` 目录，本地开发通过 Vite 把浏览器请求代理到本 API（`127.0.0.1:8000`）。启动步骤见仓库根目录 README 与 `frontend/README.md`。

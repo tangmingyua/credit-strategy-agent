@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280" />
+  <title>信贷策略 Agent</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #0a0a0a;
+      --bg-sidebar: #111111;
+      --bg-hover: rgba(255, 255, 255, 0.05);
+      --bg-active: rgba(255, 255, 255, 0.08);
+      --bg-card: #161616;
+      --bg-user: rgba(255, 255, 255, 0.055);
+      --bg-input: #161616;
+      --bg-chip: rgba(255, 255, 255, 0.06);
+      --text: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-tertiary: #71717a;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent-bg: #f4f4f5;
+      --accent-fg: #0a0a0a;
+      --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --good: #4ade80;
+      --good-bg: rgba(74, 222, 128, 0.12);
+      --bad: #f87171;
+      --bad-bg: rgba(248, 113, 113, 0.12);
+      --chart-track: rgba(255, 255, 255, 0.08);
+      --chart-base: #52525b;
+      --chart-cand: #e4e4e7;
+      --scroll-thumb: rgba(255, 255, 255, 0.14);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f5f5f7;
+      --bg-sidebar: #ececee;
+      --bg-hover: rgba(0, 0, 0, 0.04);
+      --bg-active: rgba(0, 0, 0, 0.07);
+      --bg-card: #ffffff;
+      --bg-user: rgba(0, 0, 0, 0.045);
+      --bg-input: #ffffff;
+      --bg-chip: rgba(0, 0, 0, 0.05);
+      --text: #1c1c1e;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #8e8e93;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.14);
+      --accent-bg: #1c1c1e;
+      --accent-fg: #f5f5f7;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06);
+      --good: #15803d;
+      --good-bg: rgba(21, 128, 61, 0.1);
+      --bad: #b91c1c;
+      --bad-bg: rgba(185, 28, 28, 0.1);
+      --chart-track: rgba(0, 0, 0, 0.08);
+      --chart-base: #a1a1aa;
+      --chart-cand: #3f3f46;
+      --scroll-thumb: rgba(0, 0, 0, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+    .app {
+      height: 100%;
+      min-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px 0 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0;
+      flex-shrink: 0;
+    }
+    .brand-text { display: flex; flex-direction: column; gap: 1px; }
+    .brand-name { font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
+    .brand-sub { font-size: 11px; color: var(--text-tertiary); }
+
+    .topbar-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border);
+    }
+    .step-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .step-btn:hover { color: var(--text); background: var(--bg-hover); }
+    .step-btn.is-current {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      font-weight: 550;
+    }
+    .step-btn.is-done { color: var(--text); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .badge {
+      font-size: 12px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .shell {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .sidebar-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 14px 8px;
+    }
+    .sidebar-scroll::-webkit-scrollbar,
+    .transcript::-webkit-scrollbar { width: 8px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb,
+    .transcript::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb);
+      border-radius: 8px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      padding: 0 8px 8px;
+    }
+    .dataset-card {
+      margin: 0 0 18px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: transparent;
+    }
+    .dataset-card .k { font-size: 11px; color: var(--text-tertiary); }
+    .dataset-card .v { font-size: 13px; margin-top: 2px; }
+    .dataset-card .hint { font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
+
+    .strategy {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+    .strategy-head {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .strategy-name { font-weight: 600; font-size: 14px; }
+    .strategy-meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+    .version {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      padding: 10px 12px;
+      display: block;
+    }
+    .version:last-child { border-bottom: 0; }
+    .version:hover { background: var(--bg-hover); }
+    .version.is-open { background: var(--bg-active); }
+    .version-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .version-id { font-size: 13px; font-weight: 550; }
+    .version-date { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+    .pill {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .pill.is-base {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .version-detail {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .version.is-open .version-detail { display: block; }
+    .rule-list { margin: 0; padding: 0 0 0 18px; font-size: 12px; color: var(--text-secondary); }
+    .rule-list li { margin: 3px 0; }
+
+    .sidebar-footer {
+      flex-shrink: 0;
+      padding: 12px 16px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .sidebar-footer strong { color: var(--text); font-weight: 600; }
+
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg);
+    }
+    .session-bar {
+      flex-shrink: 0;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+    }
+    .session-title { font-size: 13px; color: var(--text-secondary); }
+    .session-title b { color: var(--text); font-weight: 600; }
+    .session-actions { display: flex; gap: 8px; }
+
+    .transcript {
+      flex: 1;
+      overflow: auto;
+      padding: 28px 0 12px;
+    }
+    .thread {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 28px 24px;
+    }
+
+    .msg { margin: 0 0 22px; animation: rise 280ms ease; scroll-margin-top: 12px; }
+    .msg-user { display: flex; justify-content: flex-end; }
+    .msg-user .bubble {
+      max-width: 85%;
+      background: var(--bg-user);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 15px;
+    }
+    .msg-assistant .who {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+    }
+    .msg-assistant .body {
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .msg-assistant .body p { margin: 0 0 10px; }
+    .msg-assistant .body p:last-child { margin-bottom: 0; }
+
+    .card {
+      margin-top: 12px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      padding: 16px 18px 16px;
+      animation: rise 280ms ease;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .card .card-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin: 0 0 14px;
+    }
+    .options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt {
+      flex: 1 1 280px;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 12px;
+      padding: 12px 14px;
+      min-height: 64px;
+    }
+    .opt:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .opt.is-selected {
+      border-color: var(--text);
+      background: var(--bg-active);
+    }
+    .opt .opt-title { font-size: 14px; font-weight: 600; display: block; margin-bottom: 4px; }
+    .opt .opt-sub { font-size: 12px; color: var(--text-secondary); line-height: 1.5; display: block; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      min-height: 36px;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(0.96); background: var(--accent-bg); }
+    .btn-ghost { color: var(--text-secondary); }
+
+    .process { list-style: none; margin: 0; padding: 0; }
+    .process li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+    }
+    .process li.is-done { color: var(--text); }
+    .process li.is-done .dot {
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      border-color: transparent;
+    }
+    .process li.is-current { color: var(--text); }
+    .process li.is-current .dot {
+      border-color: var(--text-secondary);
+      animation: pulse 1s ease infinite;
+    }
+
+    .sample-note {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin: 0 0 12px;
+    }
+    .sample-note em {
+      font-style: normal;
+      color: var(--text-secondary);
+    }
+
+    .table-wrap { overflow-x: auto; margin: 4px 0 16px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      letter-spacing: 0.04em;
+    }
+    tr.is-base td { color: var(--text-secondary); }
+    tr.is-pick td { background: var(--bg-active); }
+    tr.cand { cursor: pointer; }
+    tr.cand:hover td { background: var(--bg-hover); }
+    .num { white-space: nowrap; }
+    .delta-good {
+      color: var(--good);
+      background: var(--good-bg);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 12px;
+    }
+    .delta-muted {
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .scheme-name { font-weight: 600; display: block; }
+    .scheme-rule { font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.45; }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .chart-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 12px 8px;
+    }
+    .chart-card h4 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .chart-card svg { width: 100%; height: 132px; display: block; }
+    .chart-caption { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+
+    details.fold {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    details.fold + details.fold { border-top: 0; padding-top: 0; }
+    details.fold summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 6px 0;
+      user-select: none;
+    }
+    details.fold summary:hover { color: var(--text); }
+    pre.code {
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-hover);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow: auto;
+      color: var(--text-secondary);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+    }
+
+    .start-card .lead {
+      font-size: 15px;
+      line-height: 1.7;
+      margin: 0 0 12px;
+    }
+
+    .composer {
+      flex-shrink: 0;
+      padding: 8px 28px 22px;
+    }
+    .composer-inner { max-width: 820px; margin: 0 auto; }
+    .chips { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-chip);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      min-height: 36px;
+    }
+    .chip:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .chip:disabled { opacity: 0.4; }
+    .composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 6px 6px 6px 18px;
+      box-shadow: var(--shadow-card);
+    }
+    .composer-box:focus-within { border-color: var(--border-strong); }
+    textarea#input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      resize: none;
+      outline: none;
+      padding: 8px 0;
+      max-height: 120px;
+      min-height: 36px;
+      line-height: 1.5;
+    }
+    textarea#input::placeholder { color: var(--text-tertiary); }
+    .send {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--accent-bg);
+      color: var(--accent-fg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .send:hover { filter: brightness(0.96); }
+    .send svg { width: 16px; height: 16px; display: block; }
+    .composer-hint {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .save-slot {
+      margin: 4px 0 14px;
+      box-shadow: none;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+    .save-slot h3 { margin-bottom: 4px; }
+    .save-slot .card-desc { margin-bottom: 10px; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @media (max-width: 1279px) {
+      .topbar-center { justify-content: flex-start; overflow: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">策</div>
+        <div class="brand-text">
+          <div class="brand-name">信贷策略 Agent</div>
+          <div class="brand-sub">策略分析师工作台 · 原型</div>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <nav class="steps" aria-label="流程步骤（便于评审跳转，也可从头点完）">
+          <button type="button" class="step-btn" data-jump="idle">开始</button>
+          <button type="button" class="step-btn" data-jump="clarify">澄清口径</button>
+          <button type="button" class="step-btn" data-jump="running">回测过程</button>
+          <button type="button" class="step-btn" data-jump="results">对照结果</button>
+          <button type="button" class="step-btn" data-jump="saved">确认保存</button>
+          <button type="button" class="step-btn" data-jump="switched">切换基准</button>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge" title="本页数字与规则均为虚构示例">示例数据</span>
+        <button type="button" class="icon-btn" id="themeToggle" aria-pressed="false">浅色主题</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-scroll">
+          <div class="section-label">数据与母集</div>
+          <div class="dataset-card">
+            <div class="k">回测母集</div>
+            <div class="v">hscredit 示例数据集</div>
+            <div class="hint">空规则（全通过）仅作对照起点，当前工作基准见下方策略版本。本页不连接生产数仓。</div>
+          </div>
+
+          <div class="section-label">策略库</div>
+          <div class="strategy" id="strategyBox"></div>
+        </div>
+        <div class="sidebar-footer">
+          <strong>决策在分析师。</strong>
+          不自动上线，也不会直接写入生产策略。通过率、坏样本率来自回测工具结果（本页为示例）。
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="session-bar">
+          <div class="session-title" id="sessionTitle"></div>
+          <div class="session-actions">
+            <button type="button" class="icon-btn" id="resetBtn">重置办理</button>
+          </div>
+        </div>
+        <div class="transcript" id="transcript"></div>
+        <div class="composer">
+          <div class="composer-inner">
+            <div class="chips" id="chips"></div>
+            <div class="composer-box">
+              <textarea id="input" rows="1" placeholder="提出策略目标，或使用上方示例办理…"></textarea>
+              <button type="button" class="send" id="sendBtn" aria-label="发送">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+            <div class="composer-hint">本原型未连接后端与模型。主路径请点示例目标或顶部流程步骤，不要依赖自由输入。</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const BASELINE = {
+      id: "baseline",
+      name: "基准 v2",
+      summary: "模型分 ≥ 580，且近 90 天多头查询 ≤ 8，且负债收入比 ≤ 0.65",
+      rules: ["模型分 ≥ 580", "且 近 90 天多头查询次数 ≤ 8", "且 负债收入比 ≤ 0.65"],
+      json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 580 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 8 },\n    { "field": "dti", "op": "<=", "value": 0.65 }\n  ]\n}',
+      expr: "(model_score >= 580) and (multi_loan_inq_90d <= 8) and (dti <= 0.65)",
+      pass: 32.4,
+      bad: 4.80
+    };
+
+    const VERSIONS_SEED = [
+      {
+        id: "v1",
+        date: "2026-09-12",
+        note: "初始准入",
+        rules: ["模型分 ≥ 520"],
+        json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 520 }\n  ]\n}',
+        expr: "(model_score >= 520)"
+      },
+      {
+        id: "v2",
+        date: "2026-11-03",
+        note: "收紧模型分与多头、负债",
+        rules: BASELINE.rules,
+        json: BASELINE.json,
+        expr: BASELINE.expr
+      }
+    ];
+
+    const CANDIDATES = {
+      pp: [
+        {
+          id: "A",
+          name: "候选 A",
+          summary: "模型分 ≥ 605，且近 90 天多头查询 ≤ 7，且负债收入比 ≤ 0.65",
+          rules: ["模型分 ≥ 605", "且 近 90 天多头查询次数 ≤ 7", "且 负债收入比 ≤ 0.65"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 605 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 7 },\n    { "field": "dti", "op": "<=", "value": 0.65 }\n  ]\n}',
+          expr: "(model_score >= 605) and (multi_loan_inq_90d <= 7) and (dti <= 0.65)",
+          pass: 27.6,
+          bad: 4.15
+        },
+        {
+          id: "B",
+          name: "候选 B",
+          summary: "模型分 ≥ 600，且近 90 天多头查询 ≤ 8，且负债收入比 ≤ 0.52",
+          rules: ["模型分 ≥ 600", "且 近 90 天多头查询次数 ≤ 8", "且 负债收入比 ≤ 0.52"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 600 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 8 },\n    { "field": "dti", "op": "<=", "value": 0.52 }\n  ]\n}',
+          expr: "(model_score >= 600) and (multi_loan_inq_90d <= 8) and (dti <= 0.52)",
+          pass: 27.2,
+          bad: 3.98
+        },
+        {
+          id: "C",
+          name: "候选 C",
+          summary: "模型分 ≥ 615，且近 90 天多头查询 ≤ 8，且负债收入比 ≤ 0.65",
+          rules: ["模型分 ≥ 615", "且 近 90 天多头查询次数 ≤ 8", "且 负债收入比 ≤ 0.65"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 615 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 8 },\n    { "field": "dti", "op": "<=", "value": 0.65 }\n  ]\n}',
+          expr: "(model_score >= 615) and (multi_loan_inq_90d <= 8) and (dti <= 0.65)",
+          pass: 27.9,
+          bad: 4.31
+        }
+      ],
+      rel: [
+        {
+          id: "A",
+          name: "候选 A",
+          summary: "模型分 ≥ 590，且近 90 天多头查询 ≤ 7，且负债收入比 ≤ 0.65",
+          rules: ["模型分 ≥ 590", "且 近 90 天多头查询次数 ≤ 7", "且 负债收入比 ≤ 0.65"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 590 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 7 },\n    { "field": "dti", "op": "<=", "value": 0.65 }\n  ]\n}',
+          expr: "(model_score >= 590) and (multi_loan_inq_90d <= 7) and (dti <= 0.65)",
+          pass: 30.9,
+          bad: 4.51
+        },
+        {
+          id: "B",
+          name: "候选 B",
+          summary: "模型分 ≥ 595，且近 90 天多头查询 ≤ 8，且负债收入比 ≤ 0.65",
+          rules: ["模型分 ≥ 595", "且 近 90 天多头查询次数 ≤ 8", "且 负债收入比 ≤ 0.65"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 595 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 8 },\n    { "field": "dti", "op": "<=", "value": 0.65 }\n  ]\n}',
+          expr: "(model_score >= 595) and (multi_loan_inq_90d <= 8) and (dti <= 0.65)",
+          pass: 30.6,
+          bad: 4.42
+        },
+        {
+          id: "C",
+          name: "候选 C",
+          summary: "模型分 ≥ 588，且近 90 天多头查询 ≤ 8，且负债收入比 ≤ 0.60",
+          rules: ["模型分 ≥ 588", "且 近 90 天多头查询次数 ≤ 8", "且 负债收入比 ≤ 0.60"],
+          json: '{\n  "combinator": "and",\n  "rules": [\n    { "field": "model_score", "op": ">=", "value": 588 },\n    { "field": "multi_loan_inq_90d", "op": "<=", "value": 8 },\n    { "field": "dti", "op": "<=", "value": 0.60 }\n  ]\n}',
+          expr: "(model_score >= 588) and (multi_loan_inq_90d <= 8) and (dti <= 0.60)",
+          pass: 30.7,
+          bad: 4.38
+        }
+      ]
+    };
+
+    const GOAL = "想看看把 A 客群准入通过率收紧 5% 会怎样";
+    const STEP_ORDER = ["idle", "clarify", "running", "results", "saved", "switched"];
+
+    let state = defaultState();
+    let timers = [];
+    let openVersionId = "v2";
+
+    function defaultState() {
+      return {
+        step: "idle",
+       口径: null,
+        processTick: 0,
+        selectedId: null,
+        savedCandidate: null,
+        v3Present: false,
+        baseline: "v2",
+        baselineConfirm: false,
+        keptBaseline: false,
+        inputHintShown: false
+      };
+    }
+
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+
+    function $(id) { return document.getElementById(id); }
+
+    function esc(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function fmtPct(n, digits) {
+      return n.toFixed(digits) + "%";
+    }
+
+    function fmtDelta(n, digits) {
+      const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+      const abs = Math.abs(n).toFixed(digits);
+      return sign + abs + " pp";
+    }
+
+    function candidates() {
+      return state.口径 ? CANDIDATES[state.口径] : CANDIDATES.pp;
+    }
+
+    function selectedCandidate() {
+      return candidates().find((c) => c.id === state.selectedId) || null;
+    }
+
+    function 口径Label() {
+      return state.口径 === "rel" ? "相对变化" : "百分点";
+    }
+
+    function targetText() {
+      if (state.口径 === "rel") {
+        return "将通过率按比例收紧 5%，即由基准的 32.4% 降至约 30.8%";
+      }
+      return "将通过率减少 5 个百分点，即由基准的 32.4% 降至约 27.4%";
+    }
+
+    /* ---------- sidebar ---------- */
+    function renderSidebar() {
+      const versions = VERSIONS_SEED.map((v) => ({ ...v }));
+      if (state.v3Present && state.savedCandidate) {
+        versions.push({
+          id: "v3",
+          date: "2026-12-02",
+          note: "示例办理保存 · " + state.savedCandidate.name,
+          rules: state.savedCandidate.rules,
+          json: state.savedCandidate.json,
+          expr: state.savedCandidate.expr
+        });
+      }
+      versions.reverse();
+
+      const baseline = state.baseline;
+      const html = [
+        '<div class="strategy-head">',
+        '<div class="strategy-name">A 客群准入</div>',
+        '<div class="strategy-meta">当前基准 <strong>' + baseline + '</strong> · 共 ' + versions.length + ' 个版本</div>',
+        "</div>"
+      ];
+
+      versions.forEach((v) => {
+        const isBase = v.id === baseline;
+        const isOpen = openVersionId === v.id;
+        html.push(
+          '<button type="button" class="version' + (isOpen ? " is-open" : "") + '" data-version="' + v.id + '">',
+          '<div class="version-row">',
+          '<div><div class="version-id">' + v.id + '</div><div class="version-date">' + v.date + " · " + esc(v.note) + "</div></div>",
+          isBase ? '<span class="pill is-base">基准</span>' : '<span class="pill">历史</span>',
+          "</div>",
+          '<div class="version-detail">',
+          '<ol class="rule-list">' + v.rules.map((r) => "<li>" + esc(r) + "</li>").join("") + "</ol>",
+          '<details class="fold"><summary>结构化 JSON（默认收起）</summary><pre class="code">' + esc(v.json) + "</pre></details>",
+          '<details class="fold"><summary>编译后的 hscredit 表达式（默认收起）</summary><pre class="code">' + esc(v.expr) + "</pre></details>",
+          "</div>",
+          "</button>"
+        );
+      });
+
+      $("strategyBox").innerHTML = html.join("");
+      $("strategyBox").querySelectorAll("[data-version]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openVersionId = btn.getAttribute("data-version");
+          renderSidebar();
+        });
+      });
+    }
+
+    function renderSessionTitle() {
+      const base = state.baseline;
+      $("sessionTitle").innerHTML =
+        '当前办理 · <b>A 客群准入</b>　基准 ' + base + '　·　母集：hscredit 示例数据集　·　<span>示例数据</span>';
+    }
+
+    function renderSteps() {
+      const current = state.step === "kept" ? "switched" : state.step;
+      const idx = STEP_ORDER.indexOf(current);
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        const i = STEP_ORDER.indexOf(btn.getAttribute("data-jump"));
+        btn.classList.toggle("is-current", i === idx || (current === "kept" && btn.getAttribute("data-jump") === "switched"));
+        btn.classList.toggle("is-done", i < idx);
+      });
+    }
+
+    /* ---------- transcript pieces ---------- */
+    function userMsg(text) {
+      return '<div class="msg msg-user"><div class="bubble">' + esc(text) + "</div></div>";
+    }
+
+    function assistant(inner, scrollTarget) {
+      const attr = scrollTarget ? ' data-scroll-target="1"' : "";
+      return '<div class="msg msg-assistant"' + attr + '><div class="who">信贷策略 Agent</div><div class="body">' + inner + "</div></div>";
+    }
+
+    function startCard() {
+      return assistant(
+        '<div class="card start-card">' +
+        '<p class="lead">当前工作策略是「A 客群准入」，基准版本为 <b>v2</b>。回测母集为 <b>hscredit 示例数据集</b>。策略库中另有空规则（全通过）可作为对照起点，不会替代当前基准。</p>' +
+        "<p class=\"lead\">这是功能一的界面原型：把业务目标翻译成可比较的候选策略，并在同一母集、同一基准上给出回测对照。数字均为示例，决策仍由你确认；确认前不会写入左侧策略库，确认后也不会自动上线或写入生产策略。</p>" +
+        '<p class="card-desc" style="margin-bottom:12px;">用下面这条示例目标走完「澄清口径 → 回测 → 对照 → 保存 → 切换基准」。</p>' +
+        (state.step === "idle"
+          ? '<button type="button" class="btn btn-primary" data-action="start-goal">开始示例办理：收紧通过率 5%</button>'
+          : '<p class="sample-note" style="margin:0;">示例办理已开始，见下方对话。</p>') +
+        "</div>"
+      );
+    }
+
+    function clarifyCard() {
+      const ppSel = state.口径 === "pp" ? " is-selected" : "";
+      const relSel = state.口径 === "rel" ? " is-selected" : "";
+      const locked = state.step !== "clarify";
+      const disabled = locked ? " disabled" : "";
+      let extra = "";
+      if (locked && state.口径) {
+        extra = '<p class="sample-note" style="margin:12px 0 0;">已选择「' + 口径Label() + "」口径，后续回测按此进行。</p>";
+      }
+      return (
+        "<p>「收紧通过率 5%」有两种常见口径，需要先确认后再提候选、做回测。未选择前，不会默认其中一种。</p>" +
+        '<div class="card">' +
+        "<h3>请选择本次办理的口径</h3>" +
+        '<p class="card-desc">两种算法对应的目标通过率不同，候选切点也会不同。当前基准 v2 的通过率为 32.4%（示例·来自回测工具）。</p>' +
+        '<div class="options">' +
+        '<button type="button" class="opt' + ppSel + '" data-action="choose-pp"' + disabled + ">" +
+        '<span class="opt-title">按百分点收紧</span>' +
+        '<span class="opt-sub">在基准通过率上减少 5 个百分点，即 32.4% → 约 27.4%。</span>' +
+        "</button>" +
+        '<button type="button" class="opt' + relSel + '" data-action="choose-rel"' + disabled + ">" +
+        '<span class="opt-title">按相对变化收紧</span>' +
+        '<span class="opt-sub">在基准通过率上按比例收紧 5%，即 32.4% → 约 30.8%。</span>' +
+        "</button>" +
+        "</div>" + extra +
+        "</div>"
+      );
+    }
+
+    function processCard() {
+      const items = [
+        "加载样本：hscredit 示例数据集（与基准 v2 同一母集）",
+        "在已确认口径下提出 3 组候选规则",
+        "在同一基准上批量回测通过率与坏样本率"
+      ];
+      const tick = state.step === "running" ? state.processTick : 3;
+      const lis = items.map((t, i) => {
+        let cls = "";
+        let mark = "";
+        if (i < tick) { cls = "is-done"; mark = "✓"; }
+        else if (i === tick && state.step === "running") { cls = "is-current"; }
+        return '<li class="' + cls + '"><span class="dot">' + mark + "</span><span>" + t + "</span></li>";
+      }).join("");
+      return (
+        "<p>已按「" + 口径Label() + "」口径办理：" + targetText() + "。下面在同一母集、同一基准上提出候选并回测。</p>" +
+        '<div class="card"><h3>过程</h3><ul class="process">' + lis + "</ul>" +
+        '<p class="sample-note" style="margin:8px 0 0;">调用的是回测工具，本页展示为示意过程，不连接 hscredit 实例。</p></div>'
+      );
+    }
+
+    function barChart(title, unitMax, values, getValue, formatTick) {
+      const w = 360, h = 132, padL = 28, padR = 8, padT = 10, padB = 24;
+      const n = values.length;
+      const gap = 16;
+      const cw = w - padL - padR;
+      const bw = Math.min(36, (cw - gap * n) / n);
+      const bars = values.map((v, i) => {
+        const x = padL + i * (cw / n) + (cw / n - bw) / 2;
+        const val = getValue(v);
+        const bh = (val / unitMax) * (h - padT - padB);
+        const y = h - padB - bh;
+        const color = v.id === "baseline" ? "var(--chart-base)" : "var(--chart-cand)";
+        const label = v.id === "baseline" ? "基准 v2" : v.name.replace("候选 ", "");
+        return (
+          '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(bh, 1).toFixed(1) + '" rx="3" fill="' + color + '"></rect>' +
+          '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" fill="currentColor" font-size="10">' + esc(label) + "</text>" +
+          '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" fill="currentColor" font-size="10">' + formatTick(val) + "</text>"
+        );
+      }).join("");
+      return (
+        '<div class="chart-card"><h4>' + title + "</h4>" +
+        '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + title + '">' + bars + "</svg>" +
+        '<div class="chart-caption">示例数据 · 来自回测工具</div></div>'
+      );
+    }
+
+    function resultsCard() {
+      const rows = [Object.assign({ id: "baseline" }, BASELINE)].concat(candidates());
+      const selected = state.selectedId;
+      const tableRows = rows.map((r) => {
+        const isBase = r.id === "baseline";
+        const dPass = r.pass - BASELINE.pass;
+        const dBad = r.bad - BASELINE.bad;
+        const pick = !isBase && r.id === selected;
+        const cls = isBase ? "is-base" : "cand" + (pick ? " is-pick" : "");
+        const deltaPass = isBase ? "—" : '<span class="delta-muted">' + fmtDelta(dPass, 1) + "</span>";
+        let deltaBad = "—";
+        if (!isBase) {
+          const clsD = dBad < 0 ? "delta-good" : "delta-muted";
+          deltaBad = '<span class="' + clsD + '">' + fmtDelta(dBad, 2) + "</span>";
+        }
+        const name = isBase
+          ? '<span class="scheme-name">基准 v2</span><div class="scheme-rule">' + esc(r.summary) + "</div>"
+          : '<span class="scheme-name">' + esc(r.name) + (pick ? " · 已选" : "") + '</span><div class="scheme-rule">' + esc(r.summary) + "</div>";
+        const attrs = isBase ? "" : ' data-action="pick" data-id="' + r.id + '"';
+        return (
+          "<tr class=\"" + cls + "\"" + attrs + ">" +
+          "<td>" + name + "</td>" +
+          '<td class="num">' + fmtPct(r.pass, 1) + "</td>" +
+          "<td>" + deltaPass + "</td>" +
+          '<td class="num">' + fmtPct(r.bad, 2) + "</td>" +
+          "<td>" + deltaBad + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+
+      const chartData = rows;
+      const charts =
+        '<div class="charts">' +
+        barChart("通过率对照", 40, chartData, (v) => v.pass, (n) => n.toFixed(1) + "%") +
+        barChart("坏样本率对照", 6, chartData, (v) => v.bad, (n) => n.toFixed(2) + "%") +
+        "</div>";
+
+      const folds = candidates().map((c) =>
+        '<details class="fold"><summary>' + esc(c.name) + " 的规则 JSON 与 hscredit 表达式（默认收起）</summary>" +
+        "<pre class=\"code\">" + esc(c.json) + "</pre>" +
+        "<pre class=\"code\">" + esc(c.expr) + "</pre></details>"
+      ).join("");
+
+      const canSave = state.step === "results" && !state.v3Present;
+      const saveDisabled = !selected || !canSave ? " disabled" : "";
+      let saveBlock = "";
+      if (state.v3Present) {
+        const savedName = state.savedCandidate ? state.savedCandidate.name : "所选候选";
+        saveBlock =
+          '<div class="card save-slot">' +
+          "<h3>已保存为 v3</h3>" +
+          '<p class="card-desc">「' + esc(savedName) + '」已写入策略库为 v3。未改写生产策略；是否切换基准，见下方确认。</p></div>';
+      } else if (state.step === "results") {
+        saveBlock =
+          '<div class="card save-slot">' +
+          "<h3>确认并保存为新版本</h3>" +
+          '<p class="card-desc">先在表中点选一个候选。保存后写入本产品策略库为 <b>v3</b>，未确认的方案不会出现在左侧。保存不会自动上线，也不会直接写入生产决策引擎。</p>' +
+          '<div class="btn-row">' +
+          '<button type="button" class="btn btn-primary" data-action="save"' + saveDisabled + ">确认并保存为新版本 v3</button>" +
+          "</div></div>";
+      }
+
+      return (
+        "<p>回测完成。下表与图均为<strong>示例数据</strong>，数字来自回测工具（标注「示例·来自回测工具」），不是模型口算，也不可当作真实业务结论。在「" + 口径Label() + "」约束下，三个候选均接近目标通过率，坏样本率相对基准均有下降；候选 B 降幅最大。请比较后决定是否保存。决策在分析师。</p>" +
+        '<div class="card">' +
+        "<h3>候选与基准对照</h3>" +
+        '<p class="sample-note">示例·来自回测工具　·　母集：hscredit 示例数据集　·　对照基准：v2</p>' +
+        '<div class="table-wrap"><table><thead><tr>' +
+        "<th>方案与主要规则</th><th>通过率</th><th>相对基准</th><th>坏样本率</th><th>相对基准</th>" +
+        "</tr></thead><tbody>" + tableRows + "</tbody></table></div>" +
+        saveBlock +
+        charts +
+        folds +
+        "</div>"
+      );
+    }
+
+    function savedFollowup() {
+      const c = state.savedCandidate;
+      if (!c) return "";
+      if (state.step === "switched") {
+        return "<p>已将当前基准切换为 <b>v3</b>。左侧策略库已更新标记。生产策略未改动，若要上线须另行经分析师发布，本产品不会自动完成。</p>";
+      }
+      if (state.step === "kept") {
+        return "<p>已保留 <b>v2</b> 作为当前基准。<b>v3</b> 已在策略库中，可随时展开查看或在后续办理中加载对比。</p>";
+      }
+      if (state.baselineConfirm) {
+        return (
+          "<p>准备将基准从 v2 切换为 v3。请再确认一次。</p>" +
+          '<div class="card"><h3>确认切换基准</h3>' +
+          '<p class="card-desc">切换后，新的办理将以 v3 为对照起点。此操作仅作用于本产品的策略库，不会自动上线，也不会直接写入生产策略。</p>' +
+          '<div class="btn-row">' +
+          '<button type="button" class="btn btn-primary" data-action="confirm-switch">确认切换为 v3</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="cancel-switch">取消</button>' +
+          "</div></div>"
+        );
+      }
+      if (state.step === "saved") {
+        return (
+          "<p>已将「" + esc(c.name) + "」保存为 <b>v3</b>，规则已写入左侧策略库。当前基准仍为 <b>v2</b>。是否将 v3 设为此后对照的基准，需要再确认一次。</p>" +
+          '<div class="card"><h3>是否将 v3 设为当前基准？</h3>' +
+          '<p class="card-desc">切换基准只影响本产品内此后回测的对照起点，不会发布到生产策略，也不会改写决策引擎中的在线规则。</p>' +
+          '<div class="btn-row">' +
+          '<button type="button" class="btn btn-primary" data-action="ask-switch">将 v3 设为基准</button>' +
+          '<button type="button" class="btn" data-action="keep-base">保留 v2 为基准</button>' +
+          "</div></div>"
+        );
+      }
+      return "";
+    }
+
+    function renderChips() {
+      const show = state.step === "idle";
+      $("chips").innerHTML = show
+        ? '<button type="button" class="chip" data-action="start-goal">示例目标：' + esc(GOAL) + "</button>"
+        : "";
+      $("chips").style.display = show ? "flex" : "none";
+    }
+
+    function renderTranscript() {
+      const parts = [];
+      parts.push(startCard());
+      if (state.step === "idle") {
+        $("transcript").innerHTML = '<div class="thread">' + parts.join("") + "</div>";
+        bindActions();
+        return;
+      }
+      parts.push(userMsg(GOAL));
+      const showProcess = !!(state.口径 && state.step !== "clarify");
+      const showResults = ["results", "saved", "switched", "kept"].includes(state.step);
+      const follow = (["saved", "switched", "kept"].includes(state.step) || state.baselineConfirm) ? savedFollowup() : "";
+      parts.push(assistant(clarifyCard(), state.step === "clarify"));
+      if (showProcess) parts.push(assistant(processCard(), state.step === "running"));
+      if (showResults) parts.push(assistant(resultsCard(), state.step === "results"));
+      if (follow) parts.push(assistant(follow, true));
+      if (state.inputHintShown) {
+        parts.push(assistant("<p>本原型不会调用模型。请使用示例目标或顶部流程步骤完成主路径。</p>"));
+      }
+      $("transcript").innerHTML = '<div class="thread">' + parts.join("") + "</div>";
+      bindActions();
+      const el = $("transcript");
+      const sig = [state.step, state.processTick, state.baselineConfirm, state.inputHintShown].join("|");
+      if (renderTranscript._sig !== sig) {
+        renderTranscript._sig = sig;
+        const target = el.querySelector("[data-scroll-target]");
+        if (state.step === "idle") el.scrollTop = 0;
+        else if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+        else el.scrollTop = el.scrollHeight;
+      }
+    }
+
+    function bindActions() {
+      document.querySelectorAll("[data-action]").forEach((el) => {
+        el.addEventListener("click", onAction);
+      });
+    }
+
+    function onAction(e) {
+      const el = e.currentTarget;
+      const action = el.getAttribute("data-action");
+      if (action === "start-goal") startGoal();
+      else if (action === "choose-pp") chooseKoujing("pp");
+      else if (action === "choose-rel") chooseKoujing("rel");
+      else if (action === "pick") {
+        if (state.step !== "results" || state.v3Present) return;
+        state.selectedId = el.getAttribute("data-id");
+        render();
+      } else if (action === "save") saveVersion();
+      else if (action === "ask-switch") {
+        state.baselineConfirm = true;
+        render();
+      } else if (action === "keep-base") {
+        state.step = "kept";
+        state.keptBaseline = true;
+        state.baselineConfirm = false;
+        state.baseline = "v2";
+        render();
+      } else if (action === "confirm-switch") {
+        state.baseline = "v3";
+        state.baselineConfirm = false;
+        state.step = "switched";
+        openVersionId = "v3";
+        render();
+      } else if (action === "cancel-switch") {
+        state.baselineConfirm = false;
+        state.step = "saved";
+        render();
+      }
+    }
+
+    function startGoal() {
+      if (state.step !== "idle") return;
+      clearTimers();
+      state.step = "clarify";
+      render();
+    }
+
+    function chooseKoujing(kind) {
+      if (state.step !== "clarify") return;
+      state.口径 = kind;
+      state.processTick = 0;
+      state.step = "running";
+      state.selectedId = null;
+      render();
+      clearTimers();
+      timers.push(setTimeout(() => { state.processTick = 1; render(); }, 550));
+      timers.push(setTimeout(() => { state.processTick = 2; render(); }, 1150));
+      timers.push(setTimeout(() => { state.processTick = 3; render(); }, 1750));
+      timers.push(setTimeout(() => { state.step = "results"; render(); }, 2300));
+    }
+
+    function saveVersion() {
+      const c = selectedCandidate();
+      if (!c || state.step !== "results") return;
+      state.savedCandidate = c;
+      state.v3Present = true;
+      state.step = "saved";
+      openVersionId = "v3";
+      render();
+    }
+
+    function jumpTo(step) {
+      clearTimers();
+      const s = defaultState();
+      /* rebuild a coherent state for reviewer jumps */
+      if (step === "idle") {
+        state = s;
+        openVersionId = "v2";
+        render();
+        return;
+      }
+      s.step = step === "kept" ? "kept" : step;
+      s.口径 = "pp";
+      if (step === "clarify") {
+        s.口径 = null;
+        s.step = "clarify";
+      }
+      if (step === "running") {
+        s.step = "running";
+        s.processTick = 0;
+        state = s;
+        render();
+        timers.push(setTimeout(() => { state.processTick = 1; render(); }, 400));
+        timers.push(setTimeout(() => { state.processTick = 2; render(); }, 900));
+        timers.push(setTimeout(() => { state.processTick = 3; render(); }, 1400));
+        timers.push(setTimeout(() => { state.step = "results"; render(); }, 1900));
+        return;
+      }
+      if (["results", "saved", "switched"].includes(step)) {
+        s.selectedId = "B";
+        s.step = step === "results" ? "results" : step;
+      }
+      if (["saved", "switched"].includes(step)) {
+        s.savedCandidate = CANDIDATES.pp[1];
+        s.v3Present = true;
+        s.selectedId = "B";
+        openVersionId = "v3";
+      }
+      if (step === "switched") {
+        s.baseline = "v3";
+        s.step = "switched";
+        openVersionId = "v3";
+      }
+      if (step === "saved") openVersionId = "v3";
+      if (step === "results") openVersionId = "v2";
+      if (step === "clarify") openVersionId = "v2";
+      state = s;
+      render();
+    }
+
+    function render() {
+      renderSidebar();
+      renderSessionTitle();
+      renderSteps();
+      renderChips();
+      renderTranscript();
+    }
+
+    /* events */
+    document.querySelectorAll(".step-btn").forEach((btn) => {
+      btn.addEventListener("click", () => jumpTo(btn.getAttribute("data-jump")));
+    });
+    $("resetBtn").addEventListener("click", () => jumpTo("idle"));
+    $("themeToggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      $("themeToggle").textContent = next === "dark" ? "浅色主题" : "深色主题";
+      $("themeToggle").setAttribute("aria-pressed", String(next === "light"));
+    });
+    $("sendBtn").addEventListener("click", onSend);
+    $("input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        onSend();
+      }
+    });
+    $("input").addEventListener("input", () => {
+      const t = $("input");
+      t.style.height = "auto";
+      t.style.height = Math.min(t.scrollHeight, 120) + "px";
+    });
+
+    function onSend() {
+      const t = $("input");
+      const val = t.value.trim();
+      if (!val) return;
+      t.value = "";
+      t.style.height = "auto";
+      if (state.step === "idle" && (val.includes("5%") || val.includes("收紧"))) {
+        startGoal();
+        return;
+      }
+      state.inputHintShown = true;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
